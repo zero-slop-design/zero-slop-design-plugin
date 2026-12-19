@@ -6,3 +6,29 @@ dist/
 .env.*
 *.local.json
 *.local.jsonl
+
+# engineering-standard v1: gitignore/node.gitignore
+# Append to .gitignore in a Node, pnpm or Bun repo. Lockfiles stay committed.
+node_modules/
+.pnpm-store/
+coverage/
+dist/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.DS_Store
+
+# engineering-standard v1: gitignore/env.gitignore
+# Append to .gitignore in every repo. Env files hold secrets; .env.example is
+# the committed contract of names (S10), with no real values.
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
