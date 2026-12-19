@@ -95,11 +95,11 @@ ASD-STE100 is the ASD specification for Simplified Technical English. This proje
 ```sh
 npm ci --ignore-scripts
 npm run build
-npm run validate
+npm run verify
 npm run package
 ```
 
-Commit the rebuilt `tools/` files with source changes. The package command validates the repository and makes an archive and SHA-256 file in `dist/`. It excludes Git history and npm dependencies. Package validation checks manifests, paths, catalogue consistency, skill metadata, selected language conditions, and the starter with the bundled linter. It does not execute interface tests.
+Development and CI use the Node.js version in `.nvmrc`. `npm run verify` runs ESLint and package validation; continuous integration runs it on each pull request. Commit the rebuilt `tools/` files with source changes. The package command validates the repository and makes an archive and SHA-256 file in `dist/`. It excludes Git history and npm dependencies. Package validation checks manifests, paths, catalogue consistency, skill metadata, selected language conditions, and the starter with the bundled linter. It does not execute interface tests.
 
 This repository is the public plugin boundary in a workspace of separate repositories. Future plugins can be separate repositories and can be added to the marketplace catalogue.
 

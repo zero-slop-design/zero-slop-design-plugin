@@ -12,7 +12,7 @@ async function dependency(name,from=root) {
   let search=from,folder,pkg;
   while (true) {
     folder=resolve(search,'node_modules',name);
-    try {pkg=JSON.parse(await readFile(resolve(folder,'package.json'),'utf8'));break;}catch{}
+    try {pkg=JSON.parse(await readFile(resolve(folder,'package.json'),'utf8'));break;}catch{/* not installed here: search the parent folder */}
     const parent=dirname(search);if(parent===search)throw new Error(`Missing dependency ${name}.`);search=parent;
   }
   const key=`${pkg.name}@${pkg.version}`;
@@ -26,7 +26,7 @@ for (const [key,{folder,pkg}] of [...dependencies.entries()].sort(([a],[b])=>a<b
   let text;
   const filenames=(await readdir(folder)).filter((name)=>/^licen[cs]e(?:\.[a-z]+)?$/i.test(name)).sort();
   for (const filename of filenames) {
-    try {text = await readFile(resolve(folder,filename),'utf8'); break;} catch {}
+    try {text = await readFile(resolve(folder,filename),'utf8'); break;} catch {/* unreadable: try the next license file */}
   }
   // format 0.2.2 declares MIT in package.json and its source header, but has no license file.
   if (!text && pkg.name==='format' && pkg.version==='0.2.2' && pkg.licenses?.[0]?.type==='MIT') {
