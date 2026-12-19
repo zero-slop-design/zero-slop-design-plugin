@@ -1,10 +1,10 @@
 {
   "version": "0.2.1",
   "inputs": {
-    "package-lock.json": "38b21ccd1181339b8c5bd33fec7bf46c6d23f08e78afde34e30c6e666c2ed5e6",
-    "package.json": "9491b2dffbff6d5bc4e4367eefee4b5c7b1fb6c716073938443ae6b6e0e43582",
+    "package-lock.json": "1dee290e9a2002b552939d5e09cd39bdb1a587871caf00416c12c815d37e5c49",
+    "package.json": "af26a41e452649e9d0b6311c887d1cc216186ae8c1f43d95fbb8fd1633f2ccc9",
     "packages/zsd-lint/src/index.mjs": "de9e1b6dd41c165c90fea17a90c5959e699795bdc871637c055a96e115d4d440",
-    "scripts/build.mjs": "3a34414c8e4c40108fa1e2ec2d198ad3d646f0c6e2c49f16fd870ed81dd3d16a",
+    "scripts/build.mjs": "8eba3bf8f04b119fedfbe15f4ec1b06aba4500d95356c3d848be50b30b4b66cf",
     "src/check.mjs": "ccba61324df1c6f64fedfe08396b7480d4bcbd0d3dcea838f78cbd615840ad0e",
     "src/cli.mjs": "d11f27ed50a2800016cc00fd474268233fede3a4baa3d1437c549b336e390cab",
     "src/design.mjs": "c71b2c7ef4cae9c868fafde4810593d505892a3e4460d564860a14b56f3ef6ff",

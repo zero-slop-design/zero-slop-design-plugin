@@ -1,0 +1,19 @@
+# engineering-standard v1: dependabot/dormant.yml
+#
+# Copy to .github/dependabot.yml in a dormant repo (no active development).
+# open-pull-requests-limit: 0 stops version updates, so only security updates
+# open: they have their own limit of 10 that this setting does not change.
+# Shown for npm; put the same line on every ecosystem entry the repo has
+# (bun, uv, swift, nuget), and keep github-actions.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0

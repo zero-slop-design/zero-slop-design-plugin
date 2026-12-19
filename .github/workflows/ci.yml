@@ -1,0 +1,137 @@
+# engineering-standard v1: ci/node-npm.yml
+#
+# Copy to .github/workflows/ci.yml. You may add jobs (add each to all-required's
+# needs; a job may set its own permissions:), steps in the verify job (a build
+# with fake NEXT_PUBLIC_* values, a coverage upload), submodules: or token: on
+# a checkout, cache-dependency-path on setup-node, services: (a database
+# container) and fake env values, plus what the comments below allow. Keep as
+# they are: the triggers, the top-level permissions, concurrency, the Verify
+# step's run:, and the audit, gitleaks and all-required jobs.
+# - Node comes from .nvmrc; npm is the one bundled with that Node, which
+#   package.json "packageManager" names (npm@11.21.3 for Node 24.24.0).
+# - The Verify step runs the repo's one verify command, `npm run verify`, which
+#   AGENTS.md names too. It must be hermetic: no network, secrets or real database.
+# - The audit job installs nothing, so it turns setup-node's automatic package
+#   cache off (package-manager-cache: false). That cache is on by default when
+#   packageManager names npm and uses the verify job's key, so the audit job
+#   would otherwise save a cache with no packages in it under that key.
+# - "All required checks" needs every other job. Rulesets and scripts/deploy-gate.sh
+#   require that exact check name: keep it, and add any new job to its needs.
+# https://github.com/PaulCrossland1/engineering-standard
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install (frozen lockfile)
+        run: npm ci
+      - name: Verify
+        run: npm run verify
+      # Added for this repo: tools/zsd.mjs is committed, so rebuild it and fail
+      # if the result differs from git; then build the release archive.
+      - name: Rebuild tools/zsd.mjs and compare it with git
+        run: |
+          npm run build
+          git diff --exit-code -- tools THIRD_PARTY_NOTICES.md
+      - name: Package
+        run: npm run package
+
+  # Added for this repo: users run tools/zsd.mjs on their own Node, without npm
+  # packages, and README.md promises Node.js 22 or later. .nvmrc pins the
+  # development Node; this job reads the oldest supported Node from its own file.
+  oldest-node:
+    name: Bundled tool on the oldest supported Node
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .github/oldest-supported-node
+          package-manager-cache: false
+      - name: Lint the starter with tools/zsd.mjs, without npm packages
+        run: node tools/zsd.mjs lint templates/DESIGN.md --strict --json
+
+  audit:
+    name: Audit (critical, production dependencies)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Audit
+        run: npm audit --omit=dev --audit-level=critical
+
+  gitleaks:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks 8.30.1 (checksum verified)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl -sSfL -o "$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+      - name: Scan every commit
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose --no-banner --ignore-gitleaks-allow --exit-code 1 .
+
+  all-required:
+    name: All required checks
+    needs: [verify, oldest-node, audit, gitleaks]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless every needed job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          if ! jq -e 'to_entries | all(.value.result == "success")' <<<"$NEEDS" >/dev/null; then
+            echo "::error::A required job failed, was cancelled or was skipped."
+            exit 1
+          fi

@@ -1,4 +1,4 @@
-import { readFile, readdir, realpath, stat, lstat } from 'node:fs/promises';
+import { readFile, readdir, realpath, lstat } from 'node:fs/promises';
 import { resolve, dirname, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
