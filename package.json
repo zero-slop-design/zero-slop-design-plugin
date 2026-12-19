@@ -15,7 +15,7 @@
     "zsd": "node tools/zsd.mjs"
   },
   "dependencies": {
-    "@google/design.md": "0.4.0",
+    "@google/design.md": "0.5.0",
     "yaml": "2.9.1"
   },
   "devDependencies": {
