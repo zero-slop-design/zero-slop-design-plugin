@@ -1,4 +1,6 @@
 # engineering-standard v1: ci/node-npm.yml
+# Copy .github/ci-evidence.mjs from engineering-standard alongside this workflow.
+# Reuse only a full matching PR verification. Audits and the release gate still run.
 #
 # Copy to .github/workflows/ci.yml. You may add jobs (add each to all-required's
 # needs; a job may set its own permissions:), steps in the verify job (a build
@@ -42,10 +44,22 @@ jobs:
     name: Verify
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out ${{ github.sha }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check for matching PR verification
+        id: evidence
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/ci-evidence.mjs
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -53,6 +67,7 @@ jobs:
       - name: Install (frozen lockfile)
         run: npm ci
       - name: Verify
+        if: steps.evidence.outputs.verified != 'true'
         run: npm run verify
       # Added for this repo: tools/zsd.mjs is committed, so rebuild it and fail
       # if the result differs from git; then build the release archive.
