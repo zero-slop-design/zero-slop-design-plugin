@@ -50,8 +50,8 @@ Each rule names the gate that fails when the rule is broken.
   engineering standard.
 - Those pins are for development and CI. The shipped `tools/zsd.mjs` supports
   Node 22 or later, as README.md says: `.github/oldest-supported-node` names
-  that Node, and CI's "Bundled tool on the oldest supported Node" job runs the
-  tool on it with no npm packages installed. Gate: that CI job.
+  that Node, and CI runs the tool on it before installing any npm
+  packages. Gate: that CI step.
 - Lint findings are fixed in code. A rule that is wrong for this repo is turned
   off in `eslint.config.mjs` with a reason beside it; inline disables fail lint.
   Gate: `npm run lint` (`noInlineConfig`, `reportUnusedDisableDirectives`,
@@ -75,7 +75,7 @@ Each rule names the gate that fails when the rule is broken.
   Mark proposals and missing data explicitly. Do not claim a lint score proves
   design quality, accessibility conformance or full STE conformance. Gate: review.
 - The plugin works from an installed plugin folder without npm. Gate: the
-  oldest-supported-Node CI job runs `tools/zsd.mjs` with no `node_modules`.
+  oldest-supported-Node CI step runs `tools/zsd.mjs` with no `node_modules`.
 - Rebuild `tools/zsd.mjs` after source or dependency changes. Gate:
   `npm run validate` fails on a stale build-input hash in `tools/build-info.json`,
   and CI's rebuild-and-compare step fails when the committed bundle differs.

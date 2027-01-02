@@ -10,13 +10,16 @@ const positive = n => Number.isSafeInteger(n) && n > 0;
 const green = row => row?.status === 'completed' && row.conclusion === 'success';
 const only = rows => Array.isArray(rows) && rows.length === 1 ? rows[0] : undefined;
 
+// "Deploy (...)" jobs run on main only, after the checks, so a PR always skips them.
+const release = job => job.conclusion === 'skipped' && job.name.startsWith('Deploy (');
+
 const withinDay = (stamp, now) => {
   const age = now - Date.parse(stamp);
 
   return age >= 0 && age <= 24 * 60 * 60 * 1000;
 };
 
-// A shortened PR run, skipped macOS build or older green run cannot qualify.
+// A shortened PR run, skipped job or older green run cannot qualify.
 export async function evidence(event, checkout, get, now = Date.now()) {
   const { repository, before, after } = event;
 
@@ -48,10 +51,14 @@ export async function evidence(event, checkout, get, now = Date.now()) {
 
   if (!positive(result.total_count) || result.jobs?.length !== result.total_count) return;
   const jobs = result.jobs;
-  const gate = only(jobs.filter(job => job.name === 'All required checks'));
-  const verify = only(jobs.filter(job => job.name === 'Verify' || job.name === 'Verify (macOS)'));
 
-  if (![gate, verify].every(job => green(job) && job.run_id === run.id)) return;
+  // Every check in the PR run must belong to this run and have succeeded (no skipped/failed jobs).
+  if (!jobs.every(job => job.run_id === run.id && (green(job) || release(job)))) return;
+  const gate = only(jobs.filter(job => job.name === 'All required checks'));
+  const verifies = jobs.filter(job => job.name === 'Verify' || job.name === 'Verify (macOS)');
+  const verify = verifies.length ? only(verifies) : gate;
+
+  if (!gate || !verify || !Array.isArray(verify.steps)) return;
   const tested = only(verify.steps.filter(step => step.name === 'Verify'));
   const source = only(verify.steps.filter(step => /^Check out [a-f0-9]{40}$/.test(step.name)));
 
